@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Mapper Studio</title>
+    <style>
+        /* ==========================================================================
+           1. CSS Variables & Reset (Sophisticated Pastel Theme)
+           ========================================================================== */
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        :root {
+            /* Dark Theme - Moody Pastel */
+            --bg-canvas: #212329;
+            --bg-panel: rgba(43, 45, 52, 0.85);
+            --bg-card: #2d2f36;
+            --bg-card-gradient: linear-gradient(180deg, rgba(45,47,54,0.95) 0%, rgba(40,42,48,0.98) 100%);
+            --border-color: #43454e;
+            --border-focus: #9fb8f7;
+            
+            --text-primary: #e6e8ec;
+            --text-secondary: #9ba0aa;
+            --text-muted: #6b6f7a;
+            
+            --accent: #9fb8f7;      /* Soft Periwinkle Blue */
+            --danger: #fcadad;      /* Pastel Coral/Pink */
+            --success: #a5d6a8;     /* Soft Mint Green */
+            --warning: #fbe090;     /* Pastel Butter Yellow */
+
+            --shadow-float: 0 12px 36px rgba(0,0,0,0.3);
+            --shadow-glow: 0 0 20px rgba(159, 184, 247, 0.15);
+            --grid-line-color: rgba(255, 255, 255, 0.03);
+            
+            --input-bg: rgba(0,0,0,0.2);
+            --input-focus-bg: rgba(0,0,0,0.4);
+            
+            --minimap-bg: rgba(35, 37, 43, 0.8);
+            --help-bg: rgba(255, 255, 255, 0.03);
+            --help-border: rgba(255, 255, 255, 0.05);
+
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+
+        html[data-theme='light'] {
+            /* Light Theme - Cozy Pastel */
+            --bg-canvas: #f7f8fa;
+            --bg-panel: rgba(255, 255, 255, 0.85);
+            --bg-card: #ffffff;
+            --bg-card-gradient: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(250,250,252,0.98) 100%);
+            --border-color: #e2e5ea;
+            --border-focus: #8ab0f5;
+            
+            --text-primary: #4b4d54;
+            --text-secondary: #868a94;
+            --text-muted: #b0b4bd;
+            
+            --accent: #8ab0f5;      /* Clear Pastel Blue */
+            --danger: #fca4a4;      /* Clear Pastel Pink */
+            --success: #9ad49f;     /* Clear Pastel Green */
+            --warning: #f8db84;     /* Clear Pastel Yellow */
+
+            --shadow-float: 0 10px 30px rgba(140, 145, 155, 0.15);
+            --shadow-glow: 0 0 16px rgba(138, 176, 245, 0.3);
+            --grid-line-color: rgba(0, 0, 0, 0.03);
+            
+            --input-bg: #f3f5f8;
+            --input-focus-bg: #ffffff;
+            
+            --minimap-bg: rgba(255, 255, 255, 0.8);
+            --help-bg: #f9fafb;
+            --help-border: #eef0f3;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            background-color: var(--bg-canvas); color: var(--text-primary);
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            user-select: none; -webkit-user-select: none;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* ==========================================================================
+           2. Layout & UI Panels
+           ========================================================================== */
+        #app { position: relative; width: 100%; height: 100%; display: flex; }
+
+        header {
+            position: absolute; top: 24px; left: 24px; z-index: 100;
+            display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+            max-width: calc(100vw - 420px);
+        }
+
+        .panel {
+            background: var(--bg-panel); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-float); padding: 12px 16px;
+            display: flex; align-items: center; gap: 8px;
+            transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .brand { font-weight: 800; font-size: 16px; letter-spacing: -0.5px; color: var(--text-primary); margin-right: 10px; display: flex; align-items: center; gap: 8px;}
+        .brand span { color: var(--accent); }
+
+        .btn {
+            background: transparent; border: 1px solid transparent; color: var(--text-secondary);
+            padding: 8px 14px; border-radius: var(--radius-md); font-size: 13.5px; font-weight: 700; cursor: pointer;
+            transition: all 0.25s ease; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn:hover { background: var(--help-bg); color: var(--text-primary); border-color: var(--border-color); }
+        
+        .btn.primary { background: var(--accent); color: #1e212b; box-shadow: 0 4px 12px rgba(159, 184, 247, 0.3); }
+        .btn.primary:hover { filter: brightness(1.05); transform: translateY(-1px); border-color: transparent; color: #1e212b; }
+        html[data-theme='light'] .btn.primary:hover { background: #0349b4; color: #fff;}
+        html[data-theme='light'] .btn.primary { color: #fff;}
+        
+        .btn.magic { background: linear-gradient(135deg, #d1bdfa 0%, #9fb8f7 100%); color: #1e212b; border: none; }
+        .btn.magic:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(209, 189, 250, 0.4); color: #1e212b;}
+        
+        .btn.danger { color: var(--danger); }
+        .btn.danger:hover { background: rgba(252, 173, 173, 0.1); border-color: var(--danger); }
+        
+        .divider { width: 1px; height: 18px; background: var(--border-color); margin: 0 6px; transition: background-color 0.4s ease; }
+
+        /* Inspector */
+        #inspector {
+            position: absolute; top: 24px; right: 24px; width: 360px; z-index: 100;
+            background: var(--bg-panel); backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-float); display: flex; flex-direction: column;
+            max-height: calc(100vh - 48px); overflow-y: auto;
+            transform: translateX(120%); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease, border-color 0.4s ease;
+        }
+        #inspector.open { transform: translateX(0); }
+        #inspector::-webkit-scrollbar { width: 6px; }
+        #inspector::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+        .inspector-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; transition: border-color 0.4s ease;}
+        .inspector-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-control {
+            background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-primary);
+            padding: 12px 14px; border-radius: var(--radius-md); font-size: 14px; font-family: inherit; font-weight: 500;
+            outline: none; transition: border 0.2s, background 0.2s, color 0.4s ease; width: 100%;
+        }
+        .form-control:focus { border-color: var(--border-focus); background: var(--input-focus-bg); box-shadow: 0 0 0 3px rgba(159, 184, 247, 0.1); }
+        textarea.form-control { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+        /* ==========================================================================
+           3. Canvas & Nodes
+           ========================================================================== */
+        #viewport { width: 100%; height: 100%; position: relative; overflow: hidden; cursor: default; }
+        
+        .grid-bg {
+            position: absolute; width: 200vw; height: 200vh; left: -50vw; top: -50vh;
+            background-image: 
+                linear-gradient(var(--grid-line-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line-color) 1px, transparent 1px);
+            background-size: 60px 60px; pointer-events: none; transform-origin: center;
+            transition: background-image 0.4s ease;
+        }
+
+        #canvas-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; will-change: transform; }
+        
+        /* Edges & Groups SVG */
+        #edges-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+        
+        /* Group Regions */
+        .group-bg { transition: all 0.4s ease; }
+        
+        /* Edge Paths */
+        .edge-path { fill: none; stroke-width: 3.5; stroke-linecap: round; transition: stroke 0.4s, stroke-width 0.2s, filter 0.2s; pointer-events: stroke; cursor: pointer; }
+        .edge-path:hover { stroke-width: 6; }
+        .edge-path.selected { stroke-width: 5; filter: drop-shadow(0 0 8px var(--border-focus)); }
+        .edge-hit { fill: none; stroke: transparent; stroke-width: 24; pointer-events: stroke; cursor: pointer; }
+        
+        .edge-label-bg { fill: var(--bg-panel); rx: 14; ry: 14; stroke: var(--border-color); stroke-width: 1; backdrop-filter: blur(8px); transition: fill 0.4s ease, stroke 0.4s ease;}
+        .edge-label-text { font-size: 12.5px; font-weight: 800; fill: var(--text-secondary); text-anchor: middle; pointer-events: none; dominant-baseline: middle; transition: fill 0.4s ease;}
+        .edge-group.selected .edge-label-bg { stroke: var(--border-focus); }
+        .edge-group.selected .edge-label-text { fill: var(--text-primary); }
+
+        /* Nodes */
+        #nodes-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        
+        .node-card {
+            position: absolute; top: 0; left: 0; width: 220px; 
+            background: var(--bg-card-gradient);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12); pointer-events: auto;
+            display: flex; flex-direction: column; cursor: pointer;
+            transform-origin: 0 0; 
+            will-change: transform, z-index; transition: border-color 0.2s, box-shadow 0.2s, filter 0.2s, z-index 0s, background 0.4s ease;
+            z-index: 10;
+        }
+        html[data-theme='dark'] .node-card { box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+        
+        .node-card:hover { border-color: var(--text-muted); box-shadow: var(--shadow-float); z-index: 20; transform: translateY(-2px); }
+        .node-card.selected { border-color: var(--border-focus); box-shadow: 0 0 0 1px var(--border-focus), var(--shadow-glow); z-index: 30; }
+        .node-card.dimmed { filter: opacity(0.3) grayscale(0.6); pointer-events: none; z-index: 5; }
+
+        /* Avatar & Header */
+        .node-header { padding: 18px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--grid-line-color); transition: border-color 0.4s ease;}
+        .avatar-wrap { 
+            width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            background: var(--input-bg); border: 2px solid var(--border-color); font-size: 24px; flex-shrink: 0;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.08); overflow: hidden; transition: background 0.4s ease;
+        }
+        html[data-theme='dark'] .avatar-wrap { box-shadow: inset 0 2px 6px rgba(0,0,0,0.4); }
+        
+        .node-meta { display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+        .node-group-badge {
+            display: inline-flex; align-items: center; font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 12px; letter-spacing: 0.5px; width: fit-content;
+        }
+        .node-name { font-size: 16.5px; font-weight: 800; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.4s ease;}
+        .node-body { padding: 14px 18px 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.4s ease;}
+
+        /* Ports */
+        .port {
+            position: absolute; width: 16px; height: 16px; background: var(--bg-card);
+            border: 2.5px solid var(--border-focus); border-radius: 50%; z-index: 40;
+            opacity: 0; transform: scale(0.5); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
+            cursor: crosshair; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        html[data-theme='dark'] .port { box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+        
+        .node-card:hover .port, .port.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+        .port:hover { background: var(--border-focus); transform: scale(1.4); }
+        .port-top { top: -8px; left: 50%; margin-left: -8px; }
+        .port-right { top: 50%; right: -8px; margin-top: -8px; }
+        .port-bottom { bottom: -8px; left: 50%; margin-left: -8px; }
+        .port-left { top: 50%; left: -8px; margin-top: -8px; }
+
+        /* ==========================================================================
+           4. Pro Features: Minimap & Context Menu
+           ========================================================================== */
+        #minimap-container {
+            position: absolute; bottom: 24px; right: 24px; z-index: 90;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+        }
+
+        #minimap-toggle {
+            background: var(--bg-panel); border: 1px solid var(--border-color); color: var(--text-secondary);
+            border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: var(--shadow-float); transition: all 0.25s ease;
+        }
+        #minimap-toggle:hover { color: var(--text-primary); border-color: var(--text-muted); transform: scale(1.05); }
+
+        #minimap {
+            width: 240px; height: 160px;
+            background: var(--minimap-bg); backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg);
+            overflow: hidden; box-shadow: var(--shadow-float);
+            cursor: crosshair; transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
+            transform-origin: bottom right;
+        }
+        #minimap.hidden { opacity: 0; transform: scale(0.85); pointer-events: none; }
+        
+        #minimap-canvas { width: 100%; height: 100%; pointer-events: none; }
+        #minimap-view {
+            position: absolute; border: 1.5px solid var(--accent); background: rgba(159, 184, 247, 0.15);
+            border-radius: 6px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.1);
+            transition: box-shadow 0.4s ease;
+        }
+        html[data-theme='dark'] #minimap-view { box-shadow: 0 0 0 9999px rgba(0,0,0,0.35); }
+
+        /* Context Menu */
+        #context-menu {
+            position: absolute; background: var(--bg-panel); backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 8px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.2); display: none; z-index: 1000; min-width: 180px;
+            transition: background-color 0.4s ease, border-color 0.4s ease;
+        }
+        html[data-theme='dark'] #context-menu { box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+        
+        .ctx-item {
+            padding: 12px 16px; font-size: 13.5px; font-weight: 600; color: var(--text-primary);
+            border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.15s;
+        }
+        .ctx-item:hover { background: var(--accent); color: #1e212b; }
+        .ctx-item.danger:hover { background: var(--danger); color: #1e212b; }
+        .ctx-divider { height: 1px; background: var(--border-color); margin: 6px 0; transition: background-color 0.4s ease;}
+
+        #selection-box { position: absolute; background: rgba(159, 184, 247, 0.15); border: 1.5px solid var(--border-focus); border-radius: 6px; pointer-events: none; display: none; z-index: 999; }
+
+        /* Modal (Help) */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            z-index: 2000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 24px; box-shadow: var(--shadow-float);
+            width: 760px; max-width: 95%; max-height: 85vh; display: flex; flex-direction: column;
+            transform: translateY(30px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
+        }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+        .modal-header { padding: 24px 30px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; transition: border-color 0.4s ease;}
+        .modal-header h2 { font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 10px;}
+        .modal-body { padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; }
+        
+        .help-section-large { background: var(--help-bg); border-radius: 16px; padding: 24px; border: 1px solid var(--help-border); transition: background-color 0.4s ease, border-color 0.4s ease;}
+        .help-section-large h3 { font-size: 15px; color: var(--accent); margin-bottom: 20px; margin-top: 0; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--help-border); padding-bottom: 14px;}
+        .help-step { margin-bottom: 24px; }
+        .help-step:last-child { margin-bottom: 0; }
+        .help-step-title { font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px; }
+        .help-step-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px; }
+        
+        .help-step-example { font-size: 13px; color: #7f45dd; background: rgba(209, 189, 250, 0.15); padding: 12px 16px; border-radius: 10px; border-left: 4px solid #d1bdfa; line-height: 1.5;}
+        html[data-theme='dark'] .help-step-example { color: #d1bdfa; background: rgba(209, 189, 250, 0.1); }
+        
+        .help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+        .help-section h3 { font-size: 14px; color: var(--accent); margin-bottom: 14px; font-weight: 800; margin-top: 0;}
+        .help-section ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+        .help-section li { font-size: 13.5px; color: var(--text-secondary); line-height: 1.4; display: flex; gap: 10px; align-items: flex-start;}
+        .help-section b { color: var(--text-primary); background: var(--help-border); padding: 3px 8px; border-radius: 6px; font-size: 11.5px; white-space: nowrap;}
+        
+        /* Utility */
+        .color-picker-wrap { display: flex; gap: 10px; align-items: center; }
+        .color-picker-wrap input[type="color"] {
+            -webkit-appearance: none; border: none; width: 48px; height: 48px; border-radius: 12px; cursor: pointer; padding: 0; background: transparent; overflow: hidden;
+        }
+        .color-picker-wrap input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        .color-picker-wrap input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border-color); border-radius: 12px; }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Header -->
+    <header>
+        <div class="panel">
+            <div class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span data-ko="캐릭터" data-en="Character">캐릭터</span><span style="color:var(--text-primary);" data-ko="관계도 에디터" data-en="Mapper">관계도 에디터</span>
+            </div>
+            <div class="divider"></div>
+            <button class="btn" onclick="app.undo()" data-ko-title="실행 취소 (Ctrl+Z)" data-en-title="Undo (Ctrl+Z)" title="실행 취소 (Ctrl+Z)">↩</button>
+            <button class="btn" onclick="app.redo()" data-ko-title="다시 실행 (Ctrl+Y)" data-en-title="Redo (Ctrl+Y)" title="다시 실행 (Ctrl+Y)">↪</button>
+            <div class="divider"></div>
+            <button class="btn magic" onclick="app.tidyLayout()" data-ko-title="세력별 원형 배치 및 자동 정렬" data-en-title="Group-based circular layout and auto-align" data-ko="✨ 세력 기반 정렬" data-en="✨ Group Alignment">✨ 세력 기반 정렬</button>
+            <button class="btn primary" onclick="app.addNode()" data-ko="+ 캐릭터 추가" data-en="+ Add Character">+ 캐릭터 추가</button>
+        </div>
+        <div class="panel" style="padding: 8px 16px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-input" style="background:transparent; border:none; color:var(--text-primary); outline:none; width:130px; font-size:13.5px; font-weight:500;" placeholder="이름, 세력 검색..." data-ko-ph="이름, 세력 검색..." data-en-ph="Search name, group..." oninput="app.search()">
+        </div>
+        <div class="panel">
+            <button class="btn" onclick="app.toggleLang()" id="btn-lang">🌐 English</button>
+            <div class="divider"></div>
+            <button class="btn" onclick="app.toggleTheme()" id="btn-theme" data-ko-title="라이트/다크 모드 전환" data-en-title="Toggle Light/Dark Mode" data-ko="🌗 테마 변경" data-en="🌗 Theme">🌗 테마 변경</button>
+            <div class="divider"></div>
+            <button class="btn" onclick="app.toggleTerritory()" id="btn-territory" style="color: var(--accent);">🌐 영토 ON</button>
+            <div class="divider"></div>
+            <button class="btn" onclick="app.showHelp()" data-ko="❔ 도움말" data-en="❔ Help">❔ 도움말</button>
+            <button class="btn" onclick="app.exportData()" data-ko="JSON 백업" data-en="Backup JSON">JSON 백업</button>
+            <button class="btn" onclick="document.getElementById('file-import').click()" data-ko="불러오기" data-en="Load">불러오기</button>
+            <input type="file" id="file-import" style="display:none" accept=".json" onchange="app.importData(event)">
+        </div>
+    </header>
+
+    <!-- Canvas -->
+    <div id="viewport">
+        <div class="grid-bg" id="grid-bg"></div>
+        <div id="canvas-layer">
+            <svg id="edges-layer">
+                <defs></defs>
+                <g id="territory-layer"></g> <!-- Group Backgrounds -->
+            </svg>
+            <div id="nodes-layer"></div>
+        </div>
+        <div id="selection-box"></div>
+    </div>
+
+    <!-- Minimap Container -->
+    <div id="minimap-container">
+        <button id="minimap-toggle" onclick="app.toggleMinimap()" title="미니맵 토글" data-ko-title="미니맵 토글 (접기/펴기)" data-en-title="Toggle Minimap (Collapse/Expand)">
+            <svg id="minimap-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <div id="minimap">
+            <canvas id="minimap-canvas"></canvas>
+            <div id="minimap-view"></div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu">
+        <div class="ctx-item" id="ctx-add" onclick="app.ctxAction('add')" data-ko="✨ 새 캐릭터 추가" data-en="✨ Add New Character">✨ 새 캐릭터 추가</div>
+        <div class="ctx-divider" id="ctx-div1"></div>
+        <div class="ctx-item" id="ctx-dup" onclick="app.ctxAction('duplicate')" data-ko="📋 복제하기" data-en="📋 Duplicate">📋 복제하기</div>
+        <div class="ctx-item" id="ctx-focus" onclick="app.ctxAction('focus')" data-ko="👁️ 포커스 이동" data-en="👁️ Move Focus">👁️ 포커스 이동</div>
+        <div class="ctx-divider" id="ctx-div2"></div>
+        <div class="ctx-item danger" id="ctx-del" onclick="app.ctxAction('delete')" data-ko="🗑️ 삭제" data-en="🗑️ Delete">🗑️ 삭제</div>
+    </div>
+
+    <!-- Inspector -->
+    <aside id="inspector">
+        <div class="inspector-header">
+            <span id="ins-title" data-ko="속성 에디터" data-en="Property Editor">속성 에디터</span>
+            <button class="btn" onclick="app.closeInspector()" style="padding: 8px; border-radius: 50%;">✕</button>
+        </div>
+        
+        <div class="inspector-body" id="ins-empty" style="align-items: center; color: var(--text-muted); padding-top: 80px; text-align:center;">
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin-bottom: 20px; opacity:0.5;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            <p id="ins-empty-text" style="line-height:1.6; font-size:14.5px;" data-ko="캔버스에서 캐릭터나<br>관계선을 선택하세요." data-en="Select a character or<br>relationship line on the canvas.">캔버스에서 캐릭터나<br>관계선을 선택하세요.</p>
+        </div>
+
+        <!-- Node Editor -->
+        <div class="inspector-body" id="ins-node" style="display: none;">
+            <div style="display:flex; gap:14px;">
+                <div class="form-group" style="width: 84px;">
+                    <label data-ko="아바타" data-en="Avatar">아바타</label>
+                    <input type="text" class="form-control" id="prop-avatar" placeholder="😀/URL" data-ko-ph="😀/URL" data-en-ph="😀/URL" style="font-size:24px; text-align:center; padding:8px;" oninput="app.updateNode()">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label data-ko="이름" data-en="Name">이름</label>
+                    <input type="text" class="form-control" id="prop-name" oninput="app.updateNode()">
+                </div>
+            </div>
+            
+            <div style="display:flex; gap:14px;">
+                <div class="form-group" style="flex:1;">
+                    <label data-ko="소속 / 진영" data-en="Group / Faction">소속 / 진영</label>
+                    <input type="text" class="form-control" id="prop-group" placeholder="예: 제국군..." data-ko-ph="예: 제국군..." data-en-ph="e.g., Empire..." oninput="app.updateNode()">
+                </div>
+                <div class="form-group" style="width: 140px;">
+                    <label data-ko="위계 (크기)" data-en="Hierarchy (Size)">위계 (크기)</label>
+                    <div style="display: flex; gap: 8px; align-items: center; height: 100%;">
+                        <input type="range" id="prop-scale" min="0.5" max="3.0" step="0.1" value="1.0" oninput="app.updateNode(); document.getElementById('scale-val').textContent = parseFloat(this.value).toFixed(1) + 'x';" style="flex: 1; cursor: pointer;">
+                        <span id="scale-val" style="font-size: 13px; color: var(--text-primary); font-weight: 700; width: 34px; text-align: right;">1.0x</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-ko="진영 테마 컬러" data-en="Faction Theme Color">진영 테마 컬러</label>
+                <div class="color-picker-wrap">
+                    <input type="color" id="prop-color" value="#9fb8f7" oninput="app.updateNode()">
+                    <button class="btn" onclick="document.getElementById('prop-color').value = app.getRandomColor(); app.updateNode();" style="flex: 1; background: var(--help-bg);" data-ko="🎲 랜덤 색상" data-en="🎲 Random Color">🎲 랜덤 색상</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label data-ko="요약 설정" data-en="Summary / Description">요약 설정</label>
+                <textarea class="form-control" id="prop-desc" placeholder="캐릭터의 배경, 성격, 목적 등을 자유롭게 기록하세요..." data-ko-ph="캐릭터의 배경, 성격, 목적 등을 자유롭게 기록하세요..." data-en-ph="Note the character's background, personality, goals, etc..." oninput="app.updateNode()"></textarea>
+            </div>
+            <div style="margin-top: 14px;">
+                <button class="btn danger" style="width: 100%; justify-content: center; padding:14px; font-size: 14px;" onclick="app.deleteSelected()" data-ko="🗑️ 캐릭터 삭제" data-en="🗑️ Delete Character">🗑️ 캐릭터 삭제</button>
+            </div>
+        </div>
+
+        <!-- Edge Editor -->
+        <div class="inspector-body" id="ins-edge" style="display: none;">
+            <div class="form-group">
+                <label data-ko="빠른 설정 (기본 프리셋)" data-en="Quick Settings (Default Presets)">빠른 설정 (기본 프리셋)</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn" style="background: rgba(165, 214, 168, 0.15); color: var(--success); border-color:var(--success);" onclick="app.setEdgePreset('friend', app.getText('presetFriendLabel'), '#a5d6a8')" data-ko="🤝 우호/동맹" data-en="🤝 Friendly/Alliance">🤝 우호/동맹</button>
+                    <button class="btn" style="background: rgba(252, 173, 173, 0.15); color: var(--danger); border-color:var(--danger);" onclick="app.setEdgePreset('hostile', app.getText('presetHostileLabel'), '#fcadad')" data-ko="⚔️ 적대/경쟁" data-en="⚔️ Hostile/Rival">⚔️ 적대/경쟁</button>
+                    <button class="btn" style="background: rgba(176, 180, 189, 0.15); color: var(--text-secondary); border-color:var(--text-secondary);" onclick="app.setEdgePreset('neutral', app.getText('presetNeutralLabel'), '#b0b4bd')" data-ko="💬 일반/중립" data-en="💬 Normal/Neutral">💬 일반/중립</button>
+                    <button class="btn" style="background: rgba(251, 224, 144, 0.15); color: var(--warning); border-color:var(--warning);" onclick="app.setEdgePreset('warning', app.getText('presetWarningLabel'), '#fbe090')" data-ko="❓ 갈등/의심" data-en="❓ Conflict/Doubt">❓ 갈등/의심</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 8px;">
+                <label data-ko="내 커스텀 프리셋 (우클릭 삭제)" data-en="My Custom Presets (Right-click to delete)">내 커스텀 프리셋 (우클릭 삭제)</label>
+                <div id="custom-presets-list" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+            </div>
+
+            <div class="divider" style="width: 100%; height: 1px; margin: 16px 0; background:var(--grid-line-color);"></div>
+            
+            <div class="form-group">
+                <label data-ko="관계 텍스트" data-en="Relationship Text">관계 텍스트</label>
+                <input type="text" class="form-control" id="prop-edge-label" placeholder="예: 쌍둥이 형제, 배신자..." data-ko-ph="예: 쌍둥이 형제, 배신자..." data-en-ph="e.g., Twin brother, Traitor..." oninput="app.updateEdge()">
+            </div>
+
+            <div class="form-group">
+                <label data-ko="선 색상 커스텀" data-en="Custom Line Color">선 색상 커스텀</label>
+                <div class="color-picker-wrap">
+                    <input type="color" id="prop-edge-color" value="#b0b4bd" oninput="app.updateEdge()">
+                    <button class="btn" onclick="app.saveCustomEdgePreset()" style="flex: 1; background: var(--help-bg);" data-ko-title="현재 선의 텍스트, 색상, 스타일을 프리셋으로 저장합니다." data-en-title="Save current line text, color, and style as a preset." data-ko="💾 현재 설정 프리셋 등록" data-en="💾 Save as Preset">💾 현재 설정 프리셋 등록</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-ko="시각적 스타일" data-en="Visual Style">시각적 스타일</label>
+                <select class="form-control" id="prop-edge-style" onchange="app.updateEdge()">
+                    <option value="solid" data-ko="➖ 확정된 관계 (실선)" data-en="➖ Confirmed (Solid)">➖ 확정된 관계 (실선)</option>
+                    <option value="dashed" data-ko="-- 암시 / 과거 (점선)" data-en="-- Implied / Past (Dashed)">-- 암시 / 과거 (점선)</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label data-ko="방향성 (영향력)" data-en="Direction (Influence)">방향성 (영향력)</label>
+                <select class="form-control" id="prop-edge-bidi" onchange="app.updateEdge()">
+                    <option value="false" data-ko="➡️ 일방향 (A -> B)" data-en="➡️ One-way (A -> B)">➡️ 일방향 (A -> B)</option>
+                    <option value="true" data-ko="↔️ 양방향 (서로 동등함)" data-en="↔️ Two-way (Mutual)">↔️ 양방향 (서로 동등함)</option>
+                </select>
+                <span style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;" data-ko="* 비대칭(서로 다른 생각) 관계는 반대쪽 캐릭터에서 선을 새로 연결하세요." data-en="* For asymmetric (different thoughts) relationships, connect a new line from the opposite character.">* 비대칭(서로 다른 생각) 관계는 반대쪽 캐릭터에서 선을 새로 연결하세요.</span>
+            </div>
+            <div style="margin-top: 14px;">
+                <button class="btn danger" style="width: 100%; justify-content: center; padding:14px; font-size: 14px;" onclick="app.deleteSelected()" data-ko="🗑️ 선 끊기" data-en="🗑️ Disconnect">🗑️ 선 끊기</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal-overlay" style="display: none;" onclick="if(event.target === this) app.hideHelp()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="help-title" data-ko="✨ 초보자를 위한 1분 완성 가이드" data-en="✨ 1-Minute Quick Start Guide">✨ 초보자를 위한 1분 완성 가이드</h2>
+                <button class="btn" onclick="app.hideHelp()" style="padding: 10px; border-radius: 50%; background: var(--help-bg);">✕</button>
+            </div>
+            
+            <!-- Korean Help -->
+            <div class="modal-body" id="help-ko" style="display: block;">
+                <div class="help-section-large">
+                    <h3>🚀 이렇게 따라 해보세요!</h3>
+                    <div class="help-step">
+                        <div class="help-step-title">1️⃣ 캐릭터 소환하기</div>
+                        <div class="help-step-desc">우주 공간(빈 배경)을 마우스로 <b>더블클릭</b>하면 새로운 캐릭터 카드가 뿅! 하고 나타납니다. 카드를 클릭하면 오른쪽 창에서 이름과 사진을 바꿀 수 있어요.</div>
+                        <div class="help-step-example">
+                            💡 <b>꿀팁:</b> 아바타 칸에 이모지를 넣거나, 인터넷에 있는 이미지 주소(http://...)를 복사해서 붙여넣으면 진짜 게임처럼 프사가 들어갑니다!
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">2️⃣ 둘 사이 이어주기 (관계선 긋기)</div>
+                        <div class="help-step-desc">캐릭터 카드에 마우스를 올리면 테두리에 <b>작은 동그라미 4개(포트)</b>가 생깁니다. 이 동그라미를 꾹 누른 채로 다른 캐릭터에게 마우스를 쭉 끌어당겨서 놔보세요.</div>
+                        <div class="help-step-example">
+                            💡 <b>예시:</b> '용사' 카드에서 선을 뽑아 '마왕'에게 연결하세요! 그리고 오른쪽 창에서 [적대/경쟁] 버튼을 누르면 선이 파스텔톤 레드로 변하면서 '숙적'이라는 글자가 써집니다.
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">3️⃣ 세력(길드/진영) 묶어주기</div>
+                        <div class="help-step-desc">같은 팀끼리 묶어주고 싶나요? 캐릭터를 클릭하고 오른쪽 창의 <b>소속 / 진영</b> 칸에 똑같은 이름을 적어보세요.</div>
+                        <div class="help-step-example">
+                            💡 <b>예시:</b> 용사와 성녀의 소속 칸에 둘 다 "빛의 진영"이라고 적으면? 알아서 그 두 명을 감싸는 멋진 영토(배경)가 생겨납니다!
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">4️⃣ 마법의 자동 정렬 기능</div>
+                        <div class="help-step-desc">캐릭터를 너무 많이 만들어서 거미줄처럼 엉켰다면, 상단 메뉴의 <b>[✨ 세력 기반 정렬]</b> 버튼을 꾹 눌러보세요.</div>
+                        <div class="help-step-example">
+                            💡 <b>결과:</b> 세력끼리 예쁘게 둥글게 모여서 화면 전체가 싹 정리됩니다!
+                        </div>
+                    </div>
+                </div>
+                <div class="help-grid">
+                    <div class="help-section">
+                        <h3>🖱️ 마우스 조작 요약</h3>
+                        <ul>
+                            <li><b>좌클릭 드래그</b> <span>캐릭터 이동 / 미니맵 탐색</span></li>
+                            <li><b>빈 공간 더블클릭</b> <span>새 캐릭터 추가</span></li>
+                            <li><b>Shift + 드래그</b> <span>박스를 쳐서 여러 명 한 번에 선택</span></li>
+                            <li><b>우클릭</b> <span>캐릭터 복제/삭제 퀵 메뉴 열기</span></li>
+                            <li><b>마우스 휠</b> <span>화면 확대 / 축소 줌인 줌아웃</span></li>
+                        </ul>
+                    </div>
+                    <div class="help-section">
+                        <h3>⌨️ 키보드 단축키</h3>
+                        <ul>
+                            <li><b>Delete / Backspace</b> <span>선택한 캐릭터나 선 지우기</span></li>
+                            <li><b>Ctrl + Z</b> <span>방금 한 실수 되돌리기 (실행 취소)</span></li>
+                            <li><b>Ctrl + Y</b> <span>되돌린 거 다시 원래대로 (다시 실행)</span></li>
+                            <li><b>Space + 드래그</b> <span>화면을 손바닥으로 잡고 이동하기 (가장 편해요!)</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- English Help -->
+            <div class="modal-body" id="help-en" style="display: none;">
+                <div class="help-section-large">
+                    <h3>🚀 Try it like this!</h3>
+                    <div class="help-step">
+                        <div class="help-step-title">1️⃣ Summoning Characters</div>
+                        <div class="help-step-desc"><b>Double-click</b> on the empty background to spawn a new character card. Click the card to change its name and picture in the right panel.</div>
+                        <div class="help-step-example">
+                            💡 <b>Pro Tip:</b> Put an emoji in the Avatar box, or paste an image URL (http://...) to show a real profile picture!
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">2️⃣ Connecting Them (Drawing Lines)</div>
+                        <div class="help-step-desc">Hover over a character card to see <b>4 small circles (ports)</b> on the edges. Drag one of these circles and drop it on another character.</div>
+                        <div class="help-step-example">
+                            💡 <b>Example:</b> Draw a line from 'Hero' to 'Demon King'! Click the [Hostile/Rival] button in the right panel, and the line will turn pastel red with the text 'Arch-nemesis'.
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">3️⃣ Grouping Factions (Guild/Camp)</div>
+                        <div class="help-step-desc">Want to group a team? Click characters and type the same name in the <b>Group / Faction</b> box in the right panel.</div>
+                        <div class="help-step-example">
+                            💡 <b>Example:</b> Type "Camp of Light" for both the Hero and the Saint, and a cool territory (background) will wrap around them automatically!
+                        </div>
+                    </div>
+                    <div class="help-step">
+                        <div class="help-step-title">4️⃣ Magical Auto-Alignment</div>
+                        <div class="help-step-desc">If your map is tangled like a spider web from too many characters, click the <b>[✨ Group Alignment]</b> button at the top.</div>
+                        <div class="help-step-example">
+                            💡 <b>Result:</b> Factions will gather beautifully in circles, instantly cleaning up the entire screen!
+                        </div>
+                    </div>
+                </div>
+                <div class="help-grid">
+                    <div class="help-section">
+                        <h3>🖱️ Mouse Controls Summary</h3>
+                        <ul>
+                            <li><b>Left-click Drag</b> <span>Move character / Explore minimap</span></li>
+                            <li><b>Double-click empty space</b> <span>Add new character</span></li>
+                            <li><b>Shift + Drag</b> <span>Box select multiple characters</span></li>
+                            <li><b>Right-click</b> <span>Open quick menu (duplicate/delete)</span></li>
+                            <li><b>Mouse Wheel</b> <span>Zoom in/out</span></li>
+                        </ul>
+                    </div>
+                    <div class="help-section">
+                        <h3>⌨️ Keyboard Shortcuts</h3>
+                        <ul>
+                            <li><b>Delete / Backspace</b> <span>Delete selected character/line</span></li>
+                            <li><b>Ctrl + Z</b> <span>Undo your last mistake</span></li>
+                            <li><b>Ctrl + Y</b> <span>Redo the undone action</span></li>
+                            <li><b>Space + Drag</b> <span>Pan the screen (most convenient!)</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * Character Mapper - Studio Edition (Final Polish w/ i18n & Default Light Mode)
+ * Features: Dark/Light Mode, Custom Presets, Territory Maps, Interactive Minimap, Multi-language
+ */
+const app = (function() {
+    // --- i18n Logic ---
+    let currentLang = localStorage.getItem('mapper_lang') || 'ko';
+    
+    const TXT = {
+        ko: {
+            newChar: '새 캐릭터',
+            unaffiliated: '미소속',
+            multiSelect: '(다중 선택됨)',
+            unnamed: '이름 없음',
+            confirmDelPreset: "프리셋을 삭제하시겠습니까?",
+            invalidFile: "유효하지 않은 파일입니다.",
+            terrOn: "🌐 영토 ON",
+            terrOff: "🌐 영토 OFF",
+            noPresets: "저장된 커스텀 프리셋이 없습니다.",
+            presetFriendLabel: "동맹",
+            presetHostileLabel: "적대",
+            presetNeutralLabel: "관계",
+            presetWarningLabel: "의심"
+        },
+        en: {
+            newChar: 'New Character',
+            unaffiliated: 'Unaffiliated',
+            multiSelect: '(Multiple Selected)',
+            unnamed: 'Unnamed',
+            confirmDelPreset: "Delete preset?",
+            invalidFile: "Invalid file.",
+            terrOn: "🌐 Territory ON",
+            terrOff: "🌐 Territory OFF",
+            noPresets: "No custom presets saved.",
+            presetFriendLabel: "Alliance",
+            presetHostileLabel: "Hostile",
+            presetNeutralLabel: "Relation",
+            presetWarningLabel: "Doubt"
+        }
+    };
+    
+    const t = (key) => TXT[currentLang][key];
+
+    const applyLanguage = () => {
+        document.querySelectorAll('[data-ko]').forEach(el => {
+            el.innerHTML = el.getAttribute(`data-${currentLang}`);
+        });
+        document.querySelectorAll('[data-ko-title]').forEach(el => {
+            el.setAttribute('title', el.getAttribute(`data-${currentLang}-title`));
+        });
+        document.querySelectorAll('[data-ko-ph]').forEach(el => {
+            el.setAttribute('placeholder', el.getAttribute(`data-${currentLang}-ph`));
+        });
+        
+        document.getElementById('btn-lang').textContent = currentLang === 'ko' ? '🌐 English' : '🌐 한국어';
+        
+        document.getElementById('help-ko').style.display = currentLang === 'ko' ? 'block' : 'none';
+        document.getElementById('help-en').style.display = currentLang === 'en' ? 'block' : 'none';
+        
+        updateTerritoryBtn();
+        renderCustomPresets();
+        updateUI();
+    };
+
+    const toggleLang = () => {
+        currentLang = currentLang === 'ko' ? 'en' : 'ko';
+        localStorage.setItem('mapper_lang', currentLang);
+        applyLanguage();
+    };
+
+    // --- State Models ---
+    let state = {
+        nodes: [],
+        edges: []
+    };
+    
+    let view = { x: 0, y: 0, zoom: 1 };
+    let history = [];
+    let historyIdx = -1;
+    let customEdgePresets = []; 
+    let showTerritory = true;
+    let minimapData = { scale: 1, offsetX: 0, offsetY: 0, minX: 0, minY: 0 };
+    let isMinimapVisible = true;
+    
+    // --- Interaction State ---
+    const selection = new Set();
+    let selectionType = null;
+    let mode = 'idle'; 
+    let startPos = { x: 0, y: 0 };
+    let startView = { x: 0, y: 0 };
+    let dragStartNodes = [];
+    let linkData = null;
+    let ctxTarget = null;
+    let isSpacePressed = false;
+    
+    // --- DOM Referencing ---
+    const els = {
+        viewport: document.getElementById('viewport'),
+        canvasLayer: document.getElementById('canvas-layer'),
+        nodesLayer: document.getElementById('nodes-layer'),
+        edgesLayer: document.getElementById('edges-layer'),
+        territoryLayer: document.getElementById('territory-layer'),
+        gridBg: document.getElementById('grid-bg'),
+        selBox: document.getElementById('selection-box'),
+        inspector: document.getElementById('inspector'),
+        ctxMenu: document.getElementById('context-menu'),
+        minimap: document.getElementById('minimap'),
+        minimapIcon: document.getElementById('minimap-icon'),
+        minimapCanvas: document.getElementById('minimap-canvas'),
+        minimapView: document.getElementById('minimap-view'),
+        nodeDomMap: new Map(),
+        edgeDomMap: new Map()
+    };
+
+    // --- Helpers ---
+    const generateId = () => Math.random().toString(36).substring(2, 11);
+    
+    const screenToWorld = (sx, sy) => {
+        const rect = els.viewport.getBoundingClientRect();
+        return {
+            x: (sx - rect.left - view.x) / view.zoom,
+            y: (sy - rect.top - view.y) / view.zoom
+        };
+    };
+
+    const getRandomColor = () => {
+        const colors = ['#fcadad', '#a5d6a8', '#9fb8f7', '#fbe090', '#d1bdfa', '#ffcba5', '#a5e4d9'];
+        return colors[Math.floor(Math.random() * colors.length)];
+    };
+    
+    const getRandomEmoji = () => {
+        const emojis = ['👤', '🧙‍♂️', '🧝‍♀️', '🧛‍♂️', '🤴', '👸', '🤖', '👽', '👻', '🕵️', '🥷'];
+        return emojis[Math.floor(Math.random() * emojis.length)];
+    };
+
+    const isImageUrl = (val) => {
+        if (!val) return false;
+        const str = String(val).trim();
+        return str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:image');
+    };
+
+    // --- Theme Management ---
+    const initTheme = () => {
+        const savedTheme = localStorage.getItem('mapper_theme') || 'light'; // Default to light mode
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    };
+
+    const toggleTheme = () => {
+        const curTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = curTheme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('mapper_theme', newTheme);
+        
+        setTimeout(() => {
+            drawTerritories();
+            drawMinimap();
+        }, 400); 
+    };
+
+    // --- History & Storage ---
+    const pushHistory = () => {
+        if (historyIdx < history.length - 1) {
+            history = history.slice(0, historyIdx + 1);
+        }
+        history.push(JSON.stringify(state));
+        if (history.length > 50) {
+            history.shift();
+        }
+        historyIdx = history.length - 1;
+        saveLocal();
+    };
+
+    const loadState = (newState) => {
+        state = newState;
+        els.nodesLayer.innerHTML = '';
+        
+        Array.from(els.edgesLayer.children).forEach(child => {
+            const tag = child.tagName.toLowerCase();
+            if (tag !== 'defs' && child.id !== 'territory-layer') {
+                child.remove();
+            }
+        });
+        
+        els.nodeDomMap.clear();
+        els.edgeDomMap.clear();
+        selection.clear();
+        selectionType = null;
+        updateTransform();
+        
+        state.nodes.forEach(n => createNodeDOM(n));
+        state.edges.forEach(e => createEdgeDOM(e));
+        
+        updateAllNodes(); 
+        updateAllEdges();
+        updateUI();
+        drawMinimap();
+    };
+
+    const undo = () => {
+        if (historyIdx > 0) {
+            historyIdx--;
+            loadState(JSON.parse(history[historyIdx]));
+            saveLocal();
+        }
+    };
+    
+    const redo = () => {
+        if (historyIdx < history.length - 1) {
+            historyIdx++;
+            loadState(JSON.parse(history[historyIdx]));
+            saveLocal();
+        }
+    };
+
+    const saveLocal = () => {
+        localStorage.setItem('mapper_studio_v4', JSON.stringify(state));
+        localStorage.setItem('mapper_edge_presets_v4', JSON.stringify(customEdgePresets));
+        localStorage.setItem('mapper_show_territory', showTerritory);
+    };
+    
+    const loadLocal = () => {
+        const presets = localStorage.getItem('mapper_edge_presets_v4');
+        if (presets) {
+            try { customEdgePresets = JSON.parse(presets); } catch(e) { customEdgePresets = []; }
+        }
+        
+        const terr = localStorage.getItem('mapper_show_territory');
+        if (terr !== null) {
+            showTerritory = (terr === 'true');
+        }
+
+        const d = localStorage.getItem('mapper_studio_v4');
+        if (d) {
+            try { return JSON.parse(d); } catch(e) {}
+        }
+        
+        // Load Default template based on initial language
+        if (currentLang === 'en') {
+            return {
+                nodes: [
+                    { id: 'n1', x: 400, y: 350, name: 'Arthur (Hero)', group: 'Camp of Light', color: '#9fb8f7', desc: 'A boy destined to save the world.', avatar: '⚔️', scale: 1.3 },
+                    { id: 'n2', x: 900, y: 350, name: 'Lucifer (Demon King)', group: 'Camp of Darkness', color: '#fcadad', desc: 'Destroyer awakened from the abyss.', avatar: '👹', scale: 1.3 },
+                    { id: 'n3', x: 200, y: 550, name: 'Ella (Saint)', group: 'Camp of Light', color: '#a5d6a8', desc: 'Healer assisting the Hero.', avatar: '✨', scale: 1.0 },
+                    { id: 'n4', x: 400, y: 150, name: 'Kyle (Knight)', group: 'Empire', color: '#fbe090', desc: 'Former comrade, now an enemy.', avatar: '🛡️', scale: 1.0 },
+                    { id: 'n5', x: 900, y: 150, name: 'Lilith (Succubus)', group: 'Camp of Darkness', color: '#d1bdfa', desc: 'Loyal servant of the Demon King.', avatar: '🦇', scale: 1.0 }
+                ],
+                edges: [
+                    { id: 'e1', from: 'n1', to: 'n3', type: 'friend', label: 'Absolute Trust', style: 'solid', bidi: true, color: '#a5d6a8' },
+                    { id: 'e2', from: 'n2', to: 'n5', type: 'neutral', label: 'Master-Servant', style: 'solid', bidi: true, color: '#b0b4bd' },
+                    { id: 'e3', from: 'n1', to: 'n2', type: 'hostile', label: 'Must Defeat', style: 'solid', bidi: false, color: '#fcadad' },
+                    { id: 'e4', from: 'n2', to: 'n1', type: 'neutral', label: 'Amusing Toy', style: 'dashed', bidi: false, color: '#d1bdfa' },
+                    { id: 'e5', from: 'n4', to: 'n1', type: 'hostile', label: 'Inferiority / Jealousy', style: 'solid', bidi: false, color: '#fcadad' },
+                    { id: 'e6', from: 'n1', to: 'n4', type: 'friend', label: 'Former Brother-in-arms', style: 'dashed', bidi: false, color: '#9fb8f7' }
+                ]
+            };
+        } else {
+            return {
+                nodes: [
+                    { id: 'n1', x: 400, y: 350, name: '용사 아서', group: '빛의 진영', color: '#9fb8f7', desc: '세상을 구할 운명을 지닌 소년.', avatar: '⚔️', scale: 1.3 },
+                    { id: 'n2', x: 900, y: 350, name: '마왕 루시퍼', group: '어둠의 진영', color: '#fcadad', desc: '심연에서 깨어난 파괴자.', avatar: '👹', scale: 1.3 },
+                    { id: 'n3', x: 200, y: 550, name: '성녀 엘라', group: '빛의 진영', color: '#a5d6a8', desc: '용사를 보좌하는 치유사.', avatar: '✨', scale: 1.0 },
+                    { id: 'n4', x: 400, y: 150, name: '기사 카일', group: '제국군', color: '#fbe090', desc: '과거의 동료, 현재는 적.', avatar: '🛡️', scale: 1.0 },
+                    { id: 'n5', x: 900, y: 150, name: '서큐버스 릴리스', group: '어둠의 진영', color: '#d1bdfa', desc: '마왕의 충실한 심복.', avatar: '🦇', scale: 1.0 }
+                ],
+                edges: [
+                    { id: 'e1', from: 'n1', to: 'n3', type: 'friend', label: '절대적 신뢰', style: 'solid', bidi: true, color: '#a5d6a8' },
+                    { id: 'e2', from: 'n2', to: 'n5', type: 'neutral', label: '주종 관계', style: 'solid', bidi: true, color: '#b0b4bd' },
+                    { id: 'e3', from: 'n1', to: 'n2', type: 'hostile', label: '반드시 쓰러뜨린다', style: 'solid', bidi: false, color: '#fcadad' },
+                    { id: 'e4', from: 'n2', to: 'n1', type: 'neutral', label: '흥미로운 장난감', style: 'dashed', bidi: false, color: '#d1bdfa' },
+                    { id: 'e5', from: 'n4', to: 'n1', type: 'hostile', label: '열등감 / 질투', style: 'solid', bidi: false, color: '#fcadad' },
+                    { id: 'e6', from: 'n1', to: 'n4', type: 'friend', label: '과거의 전우', style: 'dashed', bidi: false, color: '#9fb8f7' }
+                ]
+            };
+        }
+    };
+
+    const updateTerritoryBtn = () => {
+        const btn = document.getElementById('btn-territory');
+        if (showTerritory) {
+            btn.textContent = t('terrOn');
+            btn.style.color = 'var(--accent)';
+        } else {
+            btn.textContent = t('terrOff');
+            btn.style.color = 'var(--text-secondary)';
+        }
+    };
+
+    // --- Territory (Group Backgrounds) ---
+    const drawTerritories = () => {
+        els.territoryLayer.innerHTML = '';
+        updateTerritoryBtn();
+        if (!showTerritory) return;
+
+        const groups = {};
+        state.nodes.forEach(n => {
+            if (!n.group) return;
+            if (!groups[n.group]) {
+                groups[n.group] = { nodes: [], color: n.color };
+            }
+            groups[n.group].nodes.push(n);
+        });
+
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+        for (const [gName, data] of Object.entries(groups)) {
+            if (data.nodes.length < 1) continue;
+            
+            let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+            
+            data.nodes.forEach(n => {
+                const scale = n.scale || 1.0;
+                const w = 200 * scale; 
+                const el = els.nodeDomMap.get(n.id);
+                const h = (el ? el.offsetHeight : 120) * scale;
+                
+                minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+                maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
+            });
+            
+            const pad = 70;
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute('x', String(minX - pad));
+            rect.setAttribute('y', String(minY - pad));
+            rect.setAttribute('width', String((maxX - minX) + pad * 2));
+            rect.setAttribute('height', String((maxY - minY) + pad * 2));
+            rect.setAttribute('rx', '40');
+            rect.setAttribute('fill', data.color);
+            rect.setAttribute('fill-opacity', isLight ? '0.1' : '0.06');
+            rect.setAttribute('stroke', data.color);
+            rect.setAttribute('stroke-opacity', isLight ? '0.5' : '0.3');
+            rect.setAttribute('stroke-width', '2.5');
+            rect.setAttribute('stroke-dasharray', '12,12');
+            rect.setAttribute('class', 'group-bg');
+
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.textContent = gName;
+            text.setAttribute('x', String(minX - pad + 25));
+            text.setAttribute('y', String(minY - pad + 35));
+            text.setAttribute('fill', data.color);
+            text.setAttribute('font-size', '18');
+            text.setAttribute('font-weight', '800');
+            text.setAttribute('opacity', '0.9');
+            text.setAttribute('class', 'group-bg');
+
+            els.territoryLayer.appendChild(rect);
+            els.territoryLayer.appendChild(text);
+        }
+    };
+
+    // --- Node Rendering (HTML) ---
+    const createNodeDOM = (node) => {
+        const div = document.createElement('div');
+        div.className = 'node-card';
+        div.id = `node-${node.id}`;
+        
+        let avatarContent = `<span class="avatar-emoji">${node.avatar || '👤'}</span>`;
+        if (isImageUrl(node.avatar)) {
+            avatarContent = `<img src="${node.avatar}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.outerHTML='<span class=&quot;avatar-emoji&quot;>👤</span>'">`;
+        }
+
+        let badgeHTML = '';
+        if (node.group) {
+            badgeHTML = `<div class="node-group-badge" style="background: ${node.color}20; color: ${node.color}">${node.group}</div>`;
+        }
+        
+        let descHTML = '';
+        if (node.desc) {
+            descHTML = `<div class="node-body">${node.desc}</div>`;
+        }
+
+        div.innerHTML = `
+            <div class="node-header">
+                <div class="avatar-wrap" style="border-color: ${node.color}">${avatarContent}</div>
+                <div class="node-meta">
+                    ${badgeHTML}
+                    <div class="node-name">${node.name}</div>
+                </div>
+            </div>
+            ${descHTML}
+            <div class="port port-top" data-port="top"></div>
+            <div class="port port-right" data-port="right"></div>
+            <div class="port port-bottom" data-port="bottom"></div>
+            <div class="port port-left" data-port="left"></div>
+        `;
+
+        div.addEventListener('mousedown', (e) => handleNodeMouseDown(e, node));
+        div.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            showContextMenu(e, node.id);
+        });
+        
+        div.querySelectorAll('.port').forEach(port => {
+            port.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                startLinking(node.id, port.dataset.port, e);
+            });
+        });
+
+        els.nodesLayer.appendChild(div);
+        els.nodeDomMap.set(node.id, div);
+    };
+
+    const syncNodeDOM = (node) => {
+        const el = els.nodeDomMap.get(node.id);
+        if (!el) return;
+        
+        const scale = node.scale || 1.0;
+        el.style.transform = `translate(${node.x}px, ${node.y}px) scale(${scale})`;
+        
+        const avatarWrap = el.querySelector('.avatar-wrap');
+        avatarWrap.style.borderColor = node.color;
+        
+        if (isImageUrl(node.avatar)) {
+            avatarWrap.innerHTML = `<img src="${node.avatar}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.outerHTML='<span class=&quot;avatar-emoji&quot;>👤</span>'">`;
+        } else {
+            avatarWrap.innerHTML = `<span class="avatar-emoji">${node.avatar || '👤'}</span>`;
+        }
+        
+        let badge = el.querySelector('.node-group-badge');
+        if (node.group) {
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.className = 'node-group-badge';
+                el.querySelector('.node-meta').prepend(badge);
+            }
+            badge.style.background = `${node.color}20`;
+            badge.style.color = node.color;
+            badge.textContent = node.group;
+        } else if (badge) {
+            badge.remove();
+        }
+
+        el.querySelector('.node-name').textContent = node.name;
+
+        let body = el.querySelector('.node-body');
+        if (node.desc) {
+            if (!body) {
+                body = document.createElement('div');
+                body.className = 'node-body';
+                el.insertBefore(body, el.querySelector('.port-top'));
+            }
+            body.textContent = node.desc;
+        } else if (body) {
+            body.remove();
+        }
+        
+        if (selectionType === 'node' && selection.has(node.id)) {
+            el.classList.add('selected');
+            el.style.zIndex = '30';
+        } else {
+            el.classList.remove('selected');
+            el.style.zIndex = '10';
+        }
+
+        const searchInput = document.getElementById('search-input').value;
+        if (selectionType === 'node' && selection.size > 0 && !searchInput) {
+            let connected = new Set(selection);
+            state.edges.forEach(e => {
+                if (selection.has(e.from)) connected.add(e.to);
+                if (selection.has(e.to)) connected.add(e.from);
+            });
+            if (connected.has(node.id)) {
+                el.classList.remove('dimmed');
+            } else {
+                el.classList.add('dimmed');
+            }
+        } else {
+            el.classList.remove('dimmed');
+        }
+    };
+
+    // --- Edge Rendering (SVG) ---
+    const getAnchorPoint = (node, portName) => {
+        const scale = node.scale || 1.0;
+        const w = 200 * scale; 
+        const el = els.nodeDomMap.get(node.id);
+        const h = (el ? el.offsetHeight : 120) * scale; 
+        
+        let result = { x: 0, y: 0, dx: 0, dy: 0 };
+        
+        switch(portName) {
+            case 'top': 
+                result = { x: node.x + w/2, y: node.y, dx: 0, dy: -1 }; break;
+            case 'bottom': 
+                result = { x: node.x + w/2, y: node.y + h, dx: 0, dy: 1 }; break;
+            case 'left': 
+                result = { x: node.x, y: node.y + h/2, dx: -1, dy: 0 }; break;
+            case 'right': 
+                result = { x: node.x + w, y: node.y + h/2, dx: 1, dy: 0 }; break;
+            default: 
+                result = { x: node.x + w/2, y: node.y + h/2, dx: 0, dy: 0 }; break;
+        }
+        return result;
+    };
+
+    const getAutoPorts = (n1, n2) => {
+        const scale1 = n1.scale || 1.0; 
+        const scale2 = n2.scale || 1.0;
+        const c1x = n1.x + (100 * scale1); 
+        const c1y = n1.y + (60 * scale1);
+        const c2x = n2.x + (100 * scale2); 
+        const c2y = n2.y + (60 * scale2);
+        
+        const dx = c2x - c1x; 
+        const dy = c2y - c1y;
+        
+        if (Math.abs(dx) > Math.abs(dy)) {
+            return dx > 0 ? ['right', 'left'] : ['left', 'right'];
+        } else {
+            return dy > 0 ? ['bottom', 'top'] : ['top', 'bottom'];
+        }
+    };
+
+    const generateBezier = (p1, p2, isMutual = false) => {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const tension = Math.min(Math.max(dist * 0.4, 60), 200); 
+        
+        let cp1x = p1.x + p1.dx * tension; 
+        let cp1y = p1.y + p1.dy * tension;
+        let cp2x = p2.x + p2.dx * tension; 
+        let cp2y = p2.y + p2.dy * tension;
+
+        if (isMutual) {
+            const safeDist = dist || 1;
+            const nx = -dy / safeDist;
+            const ny = dx / safeDist;
+            const offset = 80; 
+            cp1x += nx * offset; 
+            cp1y += ny * offset;
+            cp2x += nx * offset; 
+            cp2y += ny * offset;
+        }
+
+        return `M ${p1.x} ${p1.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+    };
+
+    const createEdgeDOM = (edge) => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.className = 'edge-group'; 
+        g.id = `edge-${edge.id}`;
+        
+        g.innerHTML = `
+            <path class="edge-hit" d=""></path>
+            <path class="edge-path" d=""></path>
+            <g class="edge-label-group" style="display:none">
+                <rect class="edge-label-bg"></rect>
+                <text class="edge-label-text"></text>
+            </g>
+        `;
+        
+        g.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            setSelection('edge', edge.id, e.shiftKey);
+        });
+        
+        g.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            showContextMenu(e, edge.id, 'edge');
+        });
+        
+        els.edgesLayer.appendChild(g);
+        els.edgeDomMap.set(edge.id, g);
+    };
+
+    const syncEdgeDOM = (edge) => {
+        const g = els.edgeDomMap.get(edge.id);
+        const fromNode = state.nodes.find(n => n.id === edge.from);
+        const toNode = state.nodes.find(n => n.id === edge.to);
+        
+        if (!g || !fromNode || !toNode) return;
+
+        const ports = getAutoPorts(fromNode, toNode);
+        const p1 = getAnchorPoint(fromNode, ports[0]);
+        const p2 = getAnchorPoint(toNode, ports[1]);
+        
+        const isMutual = state.edges.some(e => e.from === toNode.id && e.to === fromNode.id);
+        const pathData = generateBezier(p1, p2, isMutual);
+
+        const colorMap = { friend: '#a5d6a8', hostile: '#fcadad', neutral: '#b0b4bd', warning: '#fbe090' };
+        const color = edge.color || colorMap[edge.type] || colorMap.neutral;
+
+        const path = g.querySelector('.edge-path');
+        const hit = g.querySelector('.edge-hit');
+        
+        path.setAttribute('d', pathData); 
+        hit.setAttribute('d', pathData);
+        path.style.stroke = color;
+        path.style.strokeDasharray = edge.style === 'dashed' ? '8,8' : 'none';
+        
+        let defs = document.querySelector('svg#edges-layer defs');
+        if (!defs) {
+            defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+            els.edgesLayer.prepend(defs);
+        }
+
+        const colorHex = color.replace('#', '').replace(/[^a-zA-Z0-9]/g, '');
+        const markerId = `arrow-custom-${colorHex}`;
+        
+        if (!document.getElementById(markerId)) {
+            const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+            marker.id = markerId;
+            marker.setAttribute('viewBox', '0 0 10 10');
+            marker.setAttribute('refX', '4');
+            marker.setAttribute('refY', '5');
+            marker.setAttribute('markerWidth', '5');
+            marker.setAttribute('markerHeight', '5');
+            marker.setAttribute('orient', 'auto-start-reverse');
+            
+            const arrowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            arrowPath.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+            arrowPath.setAttribute('fill', color);
+            marker.appendChild(arrowPath);
+            defs.appendChild(marker);
+        }
+
+        path.setAttribute('marker-end', `url(#${markerId})`);
+        if (edge.bidi) {
+            path.setAttribute('marker-start', `url(#${markerId})`);
+        } else {
+            path.removeAttribute('marker-start');
+        }
+
+        if (selectionType === 'edge' && selection.has(edge.id)) {
+            path.classList.add('selected');
+        } else {
+            path.classList.remove('selected');
+        }
+
+        const labelGrp = g.querySelector('.edge-label-group');
+        if (edge.label) {
+            labelGrp.style.display = 'block';
+            const txt = g.querySelector('.edge-label-text');
+            const bg = g.querySelector('.edge-label-bg');
+            
+            const dist = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
+            const tension = Math.min(Math.max(dist * 0.4, 60), 200);
+            
+            let cp1x = p1.x + p1.dx * tension; 
+            let cp1y = p1.y + p1.dy * tension;
+            let cp2x = p2.x + p2.dx * tension; 
+            let cp2y = p2.y + p2.dy * tension;
+            
+            if (isMutual) {
+                const safeDist = dist || 1;
+                const nx = -(p2.y - p1.y) / safeDist;
+                const ny = (p2.x - p1.x) / safeDist;
+                const offset = 80;
+                cp1x += nx * offset; 
+                cp1y += ny * offset;
+                cp2x += nx * offset; 
+                cp2y += ny * offset;
+            }
+            
+            // Bezier Midpoint calc (t=0.5)
+            const t = 0.5;
+            const midX = Math.pow(1-t,3)*p1.x + 3*Math.pow(1-t,2)*t*cp1x + 3*(1-t)*t*t*cp2x + Math.pow(t,3)*p2.x;
+            const midY = Math.pow(1-t,3)*p1.y + 3*Math.pow(1-t,2)*t*cp1y + 3*(1-t)*t*t*cp2y + Math.pow(t,3)*p2.y;
+            
+            txt.textContent = edge.label;
+            txt.setAttribute('x', String(midX)); 
+            txt.setAttribute('y', String(midY));
+            
+            setTimeout(() => {
+                const bbox = txt.getBBox();
+                bg.setAttribute('x', String(bbox.x - 14)); 
+                bg.setAttribute('y', String(bbox.y - 7));
+                bg.setAttribute('width', String(bbox.width + 28)); 
+                bg.setAttribute('height', String(bbox.height + 14));
+            }, 0);
+        } else {
+            labelGrp.style.display = 'none';
+        }
+    };
+
+    const updateAllNodes = () => {
+        state.nodes.forEach(n => syncNodeDOM(n));
+        drawTerritories();
+    };
+    
+    const updateAllEdges = () => {
+        state.edges.forEach(e => syncEdgeDOM(e));
+    };
+
+    // --- Interactive Minimap ---
+    const toggleMinimap = () => {
+        isMinimapVisible = !isMinimapVisible;
+        if (isMinimapVisible) {
+            els.minimap.classList.remove('hidden');
+            els.minimapIcon.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            setTimeout(drawMinimap, 300);
+        } else {
+            els.minimap.classList.add('hidden');
+            els.minimapIcon.innerHTML = '<polyline points="18 15 12 9 6 15"></polyline>';
+        }
+    };
+
+    const drawMinimap = () => {
+        if (state.nodes.length === 0 || !isMinimapVisible) return;
+        const canvas = els.minimapCanvas;
+        const ctx = canvas.getContext('2d');
+        const viewRect = els.minimapView;
+        
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+        
+        state.nodes.forEach(n => {
+            const scale = n.scale || 1.0;
+            minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+            maxX = Math.max(maxX, n.x + 200 * scale); maxY = Math.max(maxY, n.y + 120 * scale);
+        });
+        
+        minX -= 500; minY -= 500; maxX += 500; maxY += 500;
+        
+        const mapW = maxX - minX; 
+        const mapH = maxY - minY;
+        const scale = Math.min(canvas.width / mapW, canvas.height / mapH);
+        const offsetX = (canvas.width - mapW * scale) / 2;
+        const offsetY = (canvas.height - mapH * scale) / 2;
+        
+        minimapData = { scale, offsetX, offsetY, minX, minY };
+        
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        
+        state.nodes.forEach(n => {
+            ctx.fillStyle = n.color || (isLight ? '#4b4d54' : '#e6e8ec');
+            ctx.globalAlpha = 0.9;
+            ctx.beginPath();
+            const ns = n.scale || 1.0;
+            ctx.roundRect(offsetX + (n.x - minX) * scale, offsetY + (n.y - minY) * scale, 200 * ns * scale, 80 * ns * scale, 6);
+            ctx.fill();
+        });
+        
+        const screenW = els.viewport.clientWidth / view.zoom;
+        const screenH = els.viewport.clientHeight / view.zoom;
+        const vx = -view.x / view.zoom;
+        const vy = -view.y / view.zoom;
+        
+        viewRect.style.left = `${offsetX + (vx - minX) * scale}px`;
+        viewRect.style.top = `${offsetY + (vy - minY) * scale}px`;
+        viewRect.style.width = `${screenW * scale}px`;
+        viewRect.style.height = `${screenH * scale}px`;
+    };
+
+    const panToMinimapPos = (e) => {
+        const rect = els.minimap.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        
+        const worldX = (mx - minimapData.offsetX) / minimapData.scale + minimapData.minX;
+        const worldY = (my - minimapData.offsetY) / minimapData.scale + minimapData.minY;
+        
+        view.x = (els.viewport.clientWidth / 2) - (worldX * view.zoom);
+        view.y = (els.viewport.clientHeight / 2) - (worldY * view.zoom);
+        
+        updateTransform();
+        drawMinimap();
+    };
+
+    // --- Interactions ---
+    const handleNodeMouseDown = (e, node) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        hideContextMenu();
+        
+        if (e.shiftKey || e.metaKey) {
+            setSelection('node', node.id, true);
+        } else if (!selection.has(node.id) || selectionType !== 'node') {
+            setSelection('node', node.id, false);
+        }
+        
+        mode = 'drag_node';
+        startPos = screenToWorld(e.clientX, e.clientY);
+        
+        dragStartNodes = Array.from(selection).map(id => {
+            const n = state.nodes.find(x => x.id === id);
+            return { id, x: n.x, y: n.y };
+        });
+    };
+
+    const startLinking = (nodeId, portName, e) => {
+        hideContextMenu();
+        mode = 'link';
+        const node = state.nodes.find(n => n.id === nodeId);
+        linkData = { fromId: nodeId, fromPort: portName, startPt: getAnchorPoint(node, portName) };
+        
+        let preview = document.getElementById('link-preview');
+        if (!preview) {
+            preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            preview.id = 'link-preview';
+            preview.style.fill = 'none'; 
+            preview.style.stroke = 'var(--border-focus)';
+            preview.style.strokeWidth = '4'; 
+            preview.style.strokeDasharray = '8,8';
+            els.edgesLayer.appendChild(preview);
+        }
+    };
+
+    const setupEventListeners = () => {
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                isSpacePressed = true;
+                els.viewport.style.cursor = 'grab';
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                isSpacePressed = false;
+                if (mode === 'idle') {
+                    els.viewport.style.cursor = 'default';
+                }
+            }
+        });
+
+        els.viewport.addEventListener('mousedown', (e) => {
+            hideContextMenu();
+            if (e.target.closest('.node-card') || e.target.closest('.edge-group')) return;
+            
+            if (e.button === 1 || e.button === 2 || (e.button === 0 && isSpacePressed)) {
+                mode = 'pan'; 
+                startPos = { x: e.clientX, y: e.clientY }; 
+                startView = { ...view };
+                els.viewport.style.cursor = 'grabbing';
+            } else if (e.button === 0) {
+                mode = 'box_select'; 
+                startPos = screenToWorld(e.clientX, e.clientY);
+                setSelection(null); 
+                els.selBox.style.display = 'block';
+            }
+        });
+
+        els.viewport.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (!e.target.closest('.node-card') && !e.target.closest('.edge-group')) {
+                showContextMenu(e, null);
+            }
+        });
+
+        els.minimap.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            if(e.button !== 0) return;
+            mode = 'minimap_pan';
+            panToMinimapPos(e);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (mode === 'idle') return;
+
+            if (mode === 'pan') {
+                view.x = startView.x + (e.clientX - startPos.x); 
+                view.y = startView.y + (e.clientY - startPos.y);
+                updateTransform(); 
+                drawMinimap();
+            } 
+            else if (mode === 'minimap_pan') {
+                panToMinimapPos(e);
+            }
+            else if (mode === 'drag_node') {
+                const currentPos = screenToWorld(e.clientX, e.clientY);
+                const dx = currentPos.x - startPos.x; 
+                const dy = currentPos.y - startPos.y;
+                
+                dragStartNodes.forEach(startNode => {
+                    const node = state.nodes.find(n => n.id === startNode.id);
+                    node.x = Math.round((startNode.x + dx) / 20) * 20; 
+                    node.y = Math.round((startNode.y + dy) / 20) * 20;
+                    syncNodeDOM(node);
+                });
+                drawTerritories();
+                updateAllEdges(); 
+                drawMinimap();
+            }
+            else if (mode === 'box_select') {
+                const currentPos = screenToWorld(e.clientX, e.clientY);
+                const x = Math.min(startPos.x, currentPos.x); 
+                const y = Math.min(startPos.y, currentPos.y);
+                const w = Math.abs(currentPos.x - startPos.x); 
+                const h = Math.abs(currentPos.y - startPos.y);
+                
+                els.selBox.style.transform = `translate(${x * view.zoom + view.x}px, ${y * view.zoom + view.y}px)`;
+                els.selBox.style.width = `${w * view.zoom}px`; 
+                els.selBox.style.height = `${h * view.zoom}px`;
+
+                selectionType = 'node'; 
+                selection.clear();
+                
+                state.nodes.forEach(n => { 
+                    if (n.x > x && n.x < x + w && n.y > y && n.y < y + h) {
+                        selection.add(n.id); 
+                    }
+                });
+                updateAllNodes();
+            }
+            else if (mode === 'link') {
+                const mousePt = screenToWorld(e.clientX, e.clientY);
+                const preview = document.getElementById('link-preview');
+                const dx = mousePt.x - linkData.startPt.x; 
+                const dy = mousePt.y - linkData.startPt.y;
+                
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    mousePt.dx = dx < 0 ? 1 : -1;
+                    mousePt.dy = 0;
+                } else {
+                    mousePt.dx = 0;
+                    mousePt.dy = dy < 0 ? 1 : -1;
+                }
+                
+                preview.setAttribute('d', generateBezier(linkData.startPt, mousePt, false));
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (mode === 'pan') {
+                els.viewport.style.cursor = isSpacePressed ? 'grab' : 'default';
+            }
+            else if (mode === 'drag_node') { 
+                if (dragStartNodes.length > 0) pushHistory(); 
+            } 
+            else if (mode === 'box_select') { 
+                els.selBox.style.display = 'none'; 
+                updateUI(); 
+            }
+            else if (mode === 'link') {
+                const preview = document.getElementById('link-preview');
+                if (preview) preview.remove();
+                
+                const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node-card');
+                if (targetEl) {
+                    const targetId = targetEl.id.replace('node-', '');
+                    if (targetId !== linkData.fromId) {
+                        createRelation(linkData.fromId, targetId);
+                    }
+                }
+            }
+            mode = 'idle';
+        });
+
+        els.viewport.addEventListener('wheel', (e) => {
+            e.preventDefault(); 
+            hideContextMenu();
+            
+            const delta = -e.deltaY * 0.0015;
+            const newZoom = Math.min(Math.max(view.zoom * (1 + delta), 0.1), 3);
+            
+            const rect = els.viewport.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left; 
+            const mouseY = e.clientY - rect.top;
+            
+            view.x = mouseX - (mouseX - view.x) * (newZoom / view.zoom);
+            view.y = mouseY - (mouseY - view.y) * (newZoom / view.zoom);
+            view.zoom = newZoom;
+            
+            updateTransform(); 
+            drawMinimap();
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'z') undo();
+                if (e.key === 'y') redo();
+            }
+        });
+    };
+
+    const updateTransform = () => {
+        els.canvasLayer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`;
+        els.gridBg.style.transform = `translate(${view.x * 0.5}px, ${view.y * 0.5}px) scale(${view.zoom})`;
+    };
+
+    // --- Context Menu ---
+    const showContextMenu = (e, targetId, type='node') => {
+        ctxTarget = targetId;
+        const menu = els.ctxMenu;
+        menu.style.display = 'block';
+        
+        let left = e.clientX; 
+        let top = e.clientY;
+        
+        if (left + 160 > window.innerWidth) left -= 160;
+        if (top + 200 > window.innerHeight) top -= 200;
+        
+        menu.style.left = `${left}px`; 
+        menu.style.top = `${top}px`;
+        
+        if (!targetId) { 
+            document.getElementById('ctx-add').style.display = 'flex';
+            document.getElementById('ctx-dup').style.display = 'none';
+            document.getElementById('ctx-focus').style.display = 'none';
+            document.getElementById('ctx-del').style.display = 'none';
+            document.getElementById('ctx-div1').style.display = 'none';
+            document.getElementById('ctx-div2').style.display = 'none';
+        } else { 
+            if(!selection.has(targetId)) setSelection(type, targetId);
+            
+            document.getElementById('ctx-add').style.display = 'none';
+            document.getElementById('ctx-dup').style.display = type === 'node' ? 'flex' : 'none';
+            document.getElementById('ctx-focus').style.display = type === 'node' ? 'flex' : 'none';
+            document.getElementById('ctx-del').style.display = 'flex';
+            document.getElementById('ctx-div1').style.display = 'none';
+            document.getElementById('ctx-div2').style.display = 'block';
+        }
+    };
+    
+    const hideContextMenu = () => { 
+        els.ctxMenu.style.display = 'none'; 
+    };
+
+    const ctxAction = (action) => {
+        hideContextMenu();
+        if (action === 'add') {
+            const pt = screenToWorld(parseInt(els.ctxMenu.style.left), parseInt(els.ctxMenu.style.top));
+            addNodeAt(pt.x, pt.y);
+        } else if (action === 'delete') {
+            deleteSelected();
+        } else if (action === 'duplicate' && selectionType === 'node') {
+            const newIds = [];
+            selection.forEach(id => {
+                const node = state.nodes.find(n => n.id === id);
+                const newNode = { ...node, id: 'n'+generateId(), x: node.x + 50, y: node.y + 50 };
+                state.nodes.push(newNode); 
+                createNodeDOM(newNode); 
+                newIds.push(newNode.id);
+            });
+            selection.clear(); 
+            newIds.forEach(id => selection.add(id));
+            pushHistory(); 
+            updateAllNodes();
+        } else if (action === 'focus' && ctxTarget) {
+            const node = state.nodes.find(n => n.id === ctxTarget);
+            view.x = (els.viewport.clientWidth / 2) - (node.x * view.zoom);
+            view.y = (els.viewport.clientHeight / 2) - (node.y * view.zoom);
+            updateTransform(); 
+            drawMinimap();
+        }
+    };
+
+    // --- Actions ---
+    const setSelection = (type, id, add = false) => {
+        if (!add) { 
+            selection.clear(); 
+            selectionType = type; 
+        }
+        if (id) { 
+            selectionType = type; 
+            selection.add(id); 
+        }
+        updateAllNodes(); 
+        updateAllEdges(); 
+        updateUI();
+    };
+
+    const createRelation = (from, to) => {
+        if (state.edges.some(e => e.from === from && e.to === to)) return;
+        
+        const newEdge = { id: 'e' + generateId(), from, to, type: 'neutral', label: '', style: 'solid', bidi: false };
+        state.edges.push(newEdge); 
+        createEdgeDOM(newEdge); 
+        updateAllEdges();
+        setSelection('edge', newEdge.id); 
+        pushHistory();
+    };
+
+    const deleteSelected = () => {
+        if (selection.size === 0) return;
+        
+        if (selectionType === 'node') {
+            state.edges = state.edges.filter(e => {
+                if (selection.has(e.from) || selection.has(e.to)) { 
+                    els.edgeDomMap.get(e.id)?.remove(); 
+                    els.edgeDomMap.delete(e.id); 
+                    return false; 
+                }
+                return true;
+            });
+            state.nodes = state.nodes.filter(n => {
+                if (selection.has(n.id)) { 
+                    els.nodeDomMap.get(n.id)?.remove(); 
+                    els.nodeDomMap.delete(n.id); 
+                    return false; 
+                }
+                return true;
+            });
+        } else if (selectionType === 'edge') {
+            state.edges = state.edges.filter(e => {
+                if (selection.has(e.id)) { 
+                    els.edgeDomMap.get(e.id)?.remove(); 
+                    els.edgeDomMap.delete(e.id); 
+                    return false; 
+                }
+                return true;
+            });
+        }
+        selection.clear(); 
+        selectionType = null; 
+        updateUI(); 
+        pushHistory(); 
+        drawMinimap(); 
+        updateAllNodes();
+    };
+
+    const addNodeAt = (x, y) => {
+        const newNode = { 
+            id: 'n' + generateId(), 
+            x, y, 
+            name: t('newChar'), 
+            group: '', 
+            color: getRandomColor(), 
+            desc: '', 
+            avatar: getRandomEmoji(), 
+            scale: 1.0 
+        };
+        state.nodes.push(newNode); 
+        createNodeDOM(newNode); 
+        setSelection('node', newNode.id);
+        
+        document.getElementById('prop-name').focus(); 
+        document.getElementById('prop-name').select();
+        
+        pushHistory(); 
+        drawMinimap(); 
+        updateAllNodes();
+    };
+
+    // --- Custom Presets Rendering ---
+    const renderCustomPresets = () => {
+        const container = document.getElementById('custom-presets-list');
+        container.innerHTML = '';
+        if (customEdgePresets.length === 0) {
+            container.innerHTML = `<span style="font-size:11.5px; color:var(--text-muted);">${t('noPresets')}</span>`;
+            return;
+        }
+        
+        customEdgePresets.forEach((p, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.style.cssText = `background: ${p.color}15; color: ${p.color}; border: 1px solid ${p.color}40; padding: 6px 10px; font-size: 12px;`;
+            
+            const icon = p.style === 'dashed' ? '---' : '—';
+            const safeLabel = p.label || t('unnamed');
+            
+            btn.innerHTML = `<span>${icon} ${safeLabel}</span>`;
+            btn.onclick = () => app.applyCustomEdgePreset(idx);
+            btn.oncontextmenu = (e) => {
+                e.preventDefault();
+                if(confirm(t('confirmDelPreset'))) {
+                    customEdgePresets.splice(idx, 1); 
+                    saveLocal(); 
+                    renderCustomPresets();
+                }
+            };
+            container.appendChild(btn);
+        });
+    };
+
+    // --- Group Based Tidy Layout ---
+    const tidyLayout = () => {
+        if(state.nodes.length === 0) return;
+        
+        const groups = {};
+        state.nodes.forEach(n => {
+            const g = n.group || t('unaffiliated');
+            if(!groups[g]) groups[g] = [];
+            groups[g].push(n);
+        });
+
+        const groupKeys = Object.keys(groups);
+        const centerX = window.innerWidth / 2;
+        const centerY = window.innerHeight / 2;
+
+        if (groupKeys.length === 1) {
+            const nodes = groups[groupKeys[0]];
+            const radius = Math.max(250, nodes.length * 70);
+            nodes.forEach((n, i) => {
+                const angle = (i / nodes.length) * Math.PI * 2;
+                n.x = centerX + Math.cos(angle) * radius - 100;
+                n.y = centerY + Math.sin(angle) * radius - 50; 
+            });
+        } else {
+            const mainRadius = Math.max(400, groupKeys.length * 200);
+            groupKeys.forEach((gKey, i) => {
+                const groupAngle = (i / groupKeys.length) * Math.PI * 2;
+                const gx = centerX + Math.cos(groupAngle) * mainRadius;
+                const gy = centerY + Math.sin(groupAngle) * mainRadius;
+                const nodes = groups[gKey];
+                
+                if (nodes.length === 1) {
+                    nodes[0].x = gx - 100; 
+                    nodes[0].y = gy - 50;
+                } else {
+                    const subRadius = Math.max(160, nodes.length * 60);
+                    nodes.forEach((n, j) => {
+                        const nodeAngle = (j / nodes.length) * Math.PI * 2;
+                        n.x = gx + Math.cos(nodeAngle) * subRadius - 100;
+                        n.y = gy + Math.sin(nodeAngle) * subRadius - 50;
+                    });
+                }
+            });
+        }
+        
+        view.x = 0; 
+        view.y = 0; 
+        view.zoom = 0.6;
+        
+        updateTransform(); 
+        updateAllNodes(); 
+        updateAllEdges(); 
+        drawMinimap(); 
+        pushHistory();
+    };
+
+    const updateUI = () => {
+        const insEmpty = document.getElementById('ins-empty');
+        const insNode = document.getElementById('ins-node');
+        const insEdge = document.getElementById('ins-edge');
+        const insPanel = document.getElementById('inspector');
+
+        insEmpty.style.display = 'none'; 
+        insNode.style.display = 'none'; 
+        insEdge.style.display = 'none';
+
+        if (selection.size === 0) {
+            insPanel.classList.remove('open'); 
+            insEmpty.style.display = 'flex';
+        } else if (selectionType === 'node') {
+            insPanel.classList.add('open'); 
+            insNode.style.display = 'flex';
+            
+            if (selection.size === 1) {
+                const node = state.nodes.find(n => n.id === Array.from(selection)[0]);
+                document.getElementById('prop-avatar').value = node.avatar || '';
+                document.getElementById('prop-name').value = node.name;
+                document.getElementById('prop-group').value = node.group;
+                document.getElementById('prop-color').value = node.color;
+                document.getElementById('prop-desc').value = node.desc;
+                
+                const scaleVal = node.scale || 1.0;
+                document.getElementById('prop-scale').value = scaleVal;
+                document.getElementById('scale-val').textContent = parseFloat(scaleVal).toFixed(1) + 'x';
+            } else {
+                document.getElementById('prop-name').value = t('multiSelect');
+                document.getElementById('prop-group').value = '';
+                document.getElementById('prop-desc').value = '';
+                document.getElementById('prop-scale').value = "1.0";
+                document.getElementById('scale-val').textContent = '1.0x';
+            }
+        } else if (selectionType === 'edge' && selection.size === 1) {
+            insPanel.classList.add('open'); 
+            insEdge.style.display = 'flex';
+            
+            const edge = state.edges.find(e => e.id === Array.from(selection)[0]);
+            document.getElementById('prop-edge-label').value = edge.label;
+            document.getElementById('prop-edge-style').value = edge.style;
+            document.getElementById('prop-edge-bidi').value = edge.bidi.toString();
+            
+            const colorMap = { friend: '#a5d6a8', hostile: '#fcadad', neutral: '#b0b4bd', warning: '#fbe090' };
+            document.getElementById('prop-edge-color').value = edge.color || colorMap[edge.type] || colorMap.neutral;
+        }
+    };
+
+    // --- Public API ---
+    return {
+        init: () => {
+            initTheme();
+            applyLanguage();
+            loadState(loadLocal());
+            setupEventListeners();
+            pushHistory();
+            renderCustomPresets();
+            setTimeout(drawMinimap, 100);
+        },
+        toggleTheme: toggleTheme,
+        toggleMinimap: toggleMinimap,
+        toggleLang: toggleLang,
+        addNode: () => {
+            const cx = (-view.x + els.viewport.clientWidth / 2) / view.zoom;
+            const cy = (-view.y + els.viewport.clientHeight / 2) / view.zoom;
+            addNodeAt(cx - 100, cy - 50);
+        },
+        updateNode: () => {
+            if (selectionType !== 'node') return;
+            
+            const avatar = document.getElementById('prop-avatar').value;
+            const name = document.getElementById('prop-name').value;
+            const group = document.getElementById('prop-group').value;
+            const color = document.getElementById('prop-color').value;
+            const desc = document.getElementById('prop-desc').value;
+            const scale = parseFloat(document.getElementById('prop-scale').value);
+
+            selection.forEach(id => {
+                const node = state.nodes.find(n => n.id === id);
+                if (selection.size === 1) node.avatar = avatar;
+                if (selection.size === 1 || name !== t('multiSelect')) node.name = name;
+                if (group) node.group = group;
+                if (color) node.color = color;
+                if (selection.size === 1) node.desc = desc; 
+                node.scale = scale;
+                syncNodeDOM(node);
+            });
+            
+            updateAllNodes(); 
+            updateAllEdges(); 
+            pushHistory(); 
+            drawMinimap();
+        },
+        updateEdge: () => {
+            if (selectionType !== 'edge' || selection.size !== 1) return;
+            
+            const edge = state.edges.find(e => e.id === Array.from(selection)[0]);
+            edge.label = document.getElementById('prop-edge-label').value;
+            edge.style = document.getElementById('prop-edge-style').value;
+            edge.bidi = document.getElementById('prop-edge-bidi').value === 'true';
+            edge.color = document.getElementById('prop-edge-color').value;
+            
+            syncEdgeDOM(edge); 
+            pushHistory();
+        },
+        setEdgePreset: (type, defaultLabel, defaultColor) => {
+            if (selectionType !== 'edge' || selection.size !== 1) return;
+            
+            const edge = state.edges.find(e => e.id === Array.from(selection)[0]);
+            edge.type = type === 'warning' ? 'warning' : type;
+            edge.color = defaultColor; 
+            
+            if (!edge.label) edge.label = defaultLabel;
+            
+            document.getElementById('prop-edge-label').value = edge.label;
+            document.getElementById('prop-edge-color').value = defaultColor;
+            edge.style = type === 'warning' ? 'dashed' : 'solid';
+            document.getElementById('prop-edge-style').value = edge.style;
+            
+            syncEdgeDOM(edge); 
+            pushHistory();
+        },
+        saveCustomEdgePreset: () => {
+            if (selectionType !== 'edge' || selection.size !== 1) return;
+            
+            const edge = state.edges.find(e => e.id === Array.from(selection)[0]);
+            const preset = { 
+                label: edge.label, 
+                color: edge.color || document.getElementById('prop-edge-color').value, 
+                style: edge.style, 
+                bidi: edge.bidi 
+            };
+            customEdgePresets.push(preset); 
+            saveLocal(); 
+            renderCustomPresets();
+        },
+        applyCustomEdgePreset: (index) => {
+            if (selectionType !== 'edge' || selection.size !== 1) return;
+            
+            const edge = state.edges.find(e => e.id === Array.from(selection)[0]);
+            const p = customEdgePresets[index];
+            
+            edge.label = p.label; 
+            edge.color = p.color; 
+            edge.style = p.style; 
+            edge.bidi = p.bidi;
+            
+            updateUI(); 
+            syncEdgeDOM(edge); 
+            pushHistory();
+        },
+        toggleTerritory: () => {
+            showTerritory = !showTerritory;
+            drawTerritories();
+            saveLocal();
+        },
+        deleteSelected: deleteSelected,
+        undo: undo,
+        redo: redo,
+        tidyLayout: tidyLayout,
+        ctxAction: ctxAction,
+        closeInspector: () => setSelection(null),
+        getRandomColor: getRandomColor,
+        search: () => { 
+            updateAllNodes(); 
+            updateAllEdges(); 
+        },
+        exportData: () => {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); 
+            a.href = URL.createObjectURL(blob); 
+            a.download = `character_map_studio.json`; 
+            a.click();
+        },
+        importData: (e) => {
+            const file = e.target.files[0]; 
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (ev) => { 
+                try { 
+                    loadState(JSON.parse(ev.target.result)); 
+                    pushHistory(); 
+                } catch(err) { 
+                    alert(t('invalidFile')); 
+                } 
+            };
+            reader.readAsText(file);
+        },
+        showHelp: () => {
+            const modal = document.getElementById('help-modal'); 
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('show'), 10);
+        },
+        hideHelp: () => {
+            const modal = document.getElementById('help-modal'); 
+            modal.classList.remove('show');
+            setTimeout(() => modal.style.display = 'none', 300);
+        },
+        getText: t
+    };
+})();
+
+window.onload = app.init;
+</script>
+</body>
+</html>
